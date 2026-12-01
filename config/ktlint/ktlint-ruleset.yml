@@ -1,0 +1,11 @@
+# ktlint configuration for NoSpoilz
+# Based on standard Kotlin style guide with project-specific adjustments
+
+# Disable specific rules that conflict with our style
+disabled_rules:
+  - "no-wildcard-imports"  # Allow wildcard imports for Compose
+  - "max-line-length"      # We handle line length via detekt
+  - "indentation"          # Compose trailing lambdas need special handling
+
+# EditorConfig will handle indentation and basic formatting
+# This file is mainly for ktlint-specific rules

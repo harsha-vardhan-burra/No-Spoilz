@@ -1,0 +1,155 @@
+# detekt configuration for NoSpoilz
+# Strict rules for production-grade code
+
+build:
+  maxIssues: 0
+  weights:
+    complexity: 2
+    LongParameterList: 1
+    style: 1
+    comments: 1
+
+# Disable default formatting rules (handled by ktlint)
+formatting:
+  MaximumLineLength:
+    active: false
+  Indentation:
+    active: false
+  NoWildcardImports:
+    active: false
+
+# Complexity rules
+complexity:
+  LongMethod:
+    threshold: 60
+  LongParameterList:
+    threshold: 6
+    ignoreDefaultParameters: true
+    ignoreDataClasses: true
+    ignoreAnnotated: ["Composable"]
+  ComplexMethod:
+    threshold: 15
+    ignoreSingleWhenExpression: true
+    ignoreSimpleWhenEntries: true
+  NestedBlockDepth:
+    threshold: 4
+  TooManyFunctions:
+    thresholdInFiles: 20
+    thresholdInClasses: 15
+    thresholdInInterfaces: 10
+    thresholdInObjects: 15
+    thresholdInEnums: 10
+  CodeNesting:
+    threshold: 3
+
+# Style rules
+style:
+  WildcardImport:
+    active: false
+  MaxLineLength:
+    active: false
+  ForbiddenImport:
+    active: true
+    imports:
+      - "java.util.Date"
+      - "java.util.Calendar"
+  UtilityClassWithPublicConstructor:
+    active: true
+  NoCommentedOutCode:
+    active: true
+  FunctionOnlyReturningConstant:
+    active: true
+    ignoreOverridden: true
+  UnnecessaryParentheses:
+    active: true
+  CollapsibleIfStatements:
+    active: true
+  ReturnCount:
+    max: 6
+    excludedFunctions: ["describeContents"]
+  MagicNumber:
+    active: true
+    ignoreNumbers: "-1,0,1,2,3,4,5,6,7,8,9,10,100,1000"
+    ignoreConstantDeclaration: true
+    ignoreCompanionObjectProperty: true
+    ignorePropertyDeclaration: true
+    ignoreLocalVariableDeclaration: true
+    ignoreFunctionDeclaration: true
+  MandatoryBracesIfStatements:
+    active: true
+  MandatoryBracesLoops:
+    active: true
+  EqualsNullCall:
+    active: true
+  EqualsOnSignatureLine:
+    active: true
+  NewLineAtEndOfFile:
+    active: true
+
+# Naming rules
+naming:
+  FunctionNaming:
+    active: true
+    pattern: "^[a-z][A-Za-z0-9]*$"
+    excludeFunctionPatterns:
+      - "^[A-Z].*"  # Allow Composable functions
+  VariableNaming:
+    active: true
+    pattern: "^[a-z][A-Za-z0-9]*$"
+    excludeVariablePatterns:
+      - "^_.*"  # Allow underscore prefix for private
+  ClassNaming:
+    active: true
+    pattern: "^[A-Z][A-Za-z0-9]*$"
+  PackageNaming:
+    active: true
+    pattern: "^[a-z]+(\.[a-z][a-z0-9]*)*$"
+
+# Exceptions rules
+exceptions:
+  TooGenericExceptionCaught:
+    active: true
+    excludes: ["Exception"]
+  NotImplementedDeclaration:
+    active: true
+  PrintStackTrace:
+    active: true
+  SwallowedException:
+    active: true
+    ignoredTypes: ["InterruptedException"]
+
+# Comments rules
+comments:
+  UndocumentedPublicClass:
+    active: false  # Too strict for internal modules
+  UndocumentedPublicFunction:
+    active: false
+
+# Potential bugs
+potential-bugs:
+  UnreachableCode:
+    active: true
+  UnusedPrivateMember:
+    active: true
+    allowedNames: ["_.*", "TAG"]
+  ArrayIndexOutOfBounds:
+    active: true
+  InstanceOfCheckForException:
+    active: true
+  NullSafeCollectionOperators:
+    active: true
+
+# Performance
+performance:
+  SpreadOperator:
+    active: true
+  ForEachOnRange:
+    active: true
+
+# Suppress warnings in generated code
+suppress:
+  - path: "build/**"
+  - path: "**/generated/**"
+  - path: "**/*Test*.kt"
+  - path: "**/*Spec*.kt"
+  - path: "**/*Spec.kt"
