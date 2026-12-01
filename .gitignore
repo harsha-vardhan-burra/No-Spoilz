@@ -1,0 +1,48 @@
+# Build outputs
+/build
+/**/build/
+/**/build/**/outputs/
+
+# Gradle
+.gradle/
+/gradle/wrapper/gradle-wrapper.jar
+!/gradle/wrapper/gradle-wrapper.properties
+
+# Local configuration
+/local.properties
+/*.iml
+/.idea/
+/*.ipr
+/*.iws
+
+# Kotlin
+/*.kt.md
+/kotlin/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Android
+*.apk
+*.ap_
+*.aab
+*.so
+
+# Generated files
+/*.class
+**/*.class
+*.log
+
+# Test reports
+**/test-results/
+**/coverage/
+
+# IDE
+.idea/
+*.swp
+*.swo
+
+# Temporary files
+*.tmp
+*.temp
