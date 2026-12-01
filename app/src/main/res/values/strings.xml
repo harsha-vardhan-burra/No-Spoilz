@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">NoSpoilz</string>
+    <string name="protection_active">Protection Active</string>
+    <string name="protection_paused">Protection Paused</string>
+    <string name="service_not_running">Service Not Running</string>
+    <string name="watchlist_empty">No titles added yet</string>
+    <string name="watchlist_add_hint">Add a movie, show, or game to protect</string>
+    <string name="settings_title">Settings</string>
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="onboarding_welcome">Welcome to NoSpoilz</string>
+    <string name="onboarding_how_it_works">How it works</string>
+    <string name="onboarding_privacy">Privacy and Consent</string>
+    <string name="onboarding_enable_service">Enable Protection</string>
+    <string name="overlay_checking">Checking…</string>
+    <string name="overlay_may_spoil">May spoil %s</string>
+    <string name="overlay_reveal">Reveal</string>
+    <string name="overlay_not_spoiler">Not a spoiler</string>
+    <string name="overlay_cover_again">Cover again</string>
+    <string name="error_generic">Something went wrong</string>
+    <string name="error_service_unavailable">Accessibility service not available</string>
+    <string name="error_permission_denied">Permission denied</string>
+</resources>

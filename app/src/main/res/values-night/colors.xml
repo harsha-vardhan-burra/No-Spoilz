@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary - Curtain Red (lighter for dark) -->
+    <color name="primary">#FFB4B4</color>
+    <color name="primary_dark">#FF8A8A</color>
+    <color name="primary_light">#FFD6D6</color>
+    <color name="primary_container">#8B1A1A</color>
+    <color name="on_primary">#4A0000</color>
+    <color name="on_primary_container">#FFDADA</color>
+
+    <!-- Secondary - Theatre Gold (lighter for dark) -->
+    <color name="secondary">#FFD54F</color>
+    <color name="secondary_dark">#F9A825</color>
+    <color name="secondary_light">#FFFF81</color>
+    <color name="secondary_container">#B8860B</color>
+    <color name="on_secondary">#3D2E00</color>
+    <color name="on_secondary_container">#FFF3D4</color>
+
+    <!-- Tertiary - Emerald (lighter for dark) -->
+    <color name="tertiary">#A5D6A7</color>
+    <color name="tertiary_dark">#81C784</color>
+    <color name="tertiary_light">#C8E6C9</color>
+    <color name="tertiary_container">#2D5A2D</color>
+    <color name="on_tertiary">#003D00</color>
+    <color name="on_tertiary_container">#D4F4D4</color>
+
+    <!-- Error -->
+    <color name="error">#EF9A9A</color>
+    <color name="error_container">#8B1A1A</color>
+    <color name="on_error">#410002</color>
+    <color name="on_error_container">#FFDAD6</color>
+
+    <!-- Surface & Background -->
+    <color name="surface">#1D1B1B</color>
+    <color name="surface_variant">#494543</color>
+    <color name="on_surface">#F4F0EF</color>
+    <color name="on_surface_variant">#CBC4C1</color>
+    <color name="background">#1D1B1B</color>
+    <color name="on_background">#F4F0EF</color>
+
+    <!-- Outline -->
+    <color name="outline">#938F8D</color>
+    <color name="outline_variant">#494543</color>
+
+    <!-- Standard -->
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="transparent">#00000000</color>
+</resources>
