@@ -5,6 +5,9 @@ plugins {
 
 repositories {
     gradlePluginPortal()
+    google()
+    mavenCentral()
+    maven { url = uri("https://dl.google.com/dl/android/maven2/") }
 }
 
 group = "com.nospoilz.buildlogic"
