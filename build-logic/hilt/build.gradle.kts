@@ -10,6 +10,11 @@ repositories {
     maven { url = uri("https://dl.google.com/dl/android/maven2/") }
 }
 
+// Force javapoet version for Hilt compatibility with Kotlin 2.0
+dependencies {
+    "com.squareup:javapoet" version "1.13.0"
+}
+
 group = "com.nospoilz.buildlogic"
 version = "1.0.0"
 

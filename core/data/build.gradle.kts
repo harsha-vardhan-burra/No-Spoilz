@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.androidLibrary)
     alias(libs.plugins.kotlinAndroid)
     alias(libs.plugins.kotlinSerialization)
-    id("org.jetbrains.kotlin.kapt")
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -27,5 +27,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.test)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.serialization.core)
-    kapt(libs.androidx.room.compiler)
+    // Use KSP instead of KAPT for Kotlin 2.0 compatibility
+    ksp(libs.androidx.room.compiler)
 }

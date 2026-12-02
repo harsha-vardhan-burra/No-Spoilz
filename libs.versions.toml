@@ -2,7 +2,7 @@
 # Core
 agp = "8.7.2"
 kotlin = "2.0.21"
-ksp = "2.0.21-1.0.14"
+ksp = "2.0.21-1.0.25"
 gradle = "8.10.2"
 
 # AndroidX
@@ -22,6 +22,9 @@ work = "2.9.0"
 compose-bom = "2024.10.00"
 compose-compiler = "1.5.14"
 compose-material3 = "1.2.1"
+
+# For Kotlin 1.9.24, use compatible Compose Compiler
+# 1.5.14 works with Kotlin 1.9.24
 
 # Hilt Navigation Compose
 hilt-navigation-compose = "1.2.0"
@@ -107,7 +110,7 @@ hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt"
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
 hilt-android-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "hilt" }
 
-# KSP
+# KSP - for Hilt and Room to work with Kotlin 2.0
 ksp = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
 
 # Serialization
@@ -168,3 +171,4 @@ kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
