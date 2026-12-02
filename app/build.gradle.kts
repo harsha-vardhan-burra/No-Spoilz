@@ -56,6 +56,7 @@ dependencies {
     implementation(project(":core:ai"))
     implementation(project(":core:data"))
     implementation(project(":core:screen"))
+    implementation(project(":feature:watchlist"))
 
     // Core Android - platform BOM first for consistent versions
     implementation(platform(libs.compose.bom))

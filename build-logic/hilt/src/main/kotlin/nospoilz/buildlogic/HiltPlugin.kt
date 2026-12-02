@@ -2,54 +2,26 @@ package nospoilz.buildlogic
 
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.api.plugins.JavaPlugin
-import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.dependencies
-import org.gradle.kotlin.dsl.implementation
-import org.gradle.kotlin.dsl.kapt
 
+/**
+ * Convention plugin for Hilt modules.
+ *
+ * NOTE: Currently the modules apply `com.google.dagger.hilt.android` +
+ * `com.google.devtools.ksp` directly (via the version catalog aliases), because
+ * this convention plugin is not wired into an includeBuild yet. This plugin is
+ * kept as the future single source of truth; when wired in, it will apply:
+ *
+ *  - com.google.dagger.hilt.android
+ *  - com.google.devtools.ksp (NOT kapt)
+ *  - ksp(libs.hilt.compiler)
+ *
+ * KAPT is deliberately NOT used anywhere in the repository (Kotlin 2.0 +
+ * JavaPoet compatibility, and KSP is faster).
+ */
 class HiltPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         project.plugins.apply("com.google.dagger.hilt.android")
         project.plugins.apply("org.jetbrains.kotlin.android")
-        project.plugins.apply("kotlin-kapt")
-
-        val libs = project.extensions.getByType<VersionCatalogsExtension>().named("libs")!!
-
-        project.configure<com.android.build.api.dsl.LibraryExtension> {
-            namespace = "com.nospoilz.${project.name.replace(":", ".")}"
-            defaultConfig {
-                minSdk = 30
-                targetSdk = 34
-                consumerProguardFiles("consumer-rules.pro")
-            }
-            compileOptions {
-                sourceCompatibility = JavaVersion.VERSION_17
-                targetCompatibility = JavaVersion.VERSION_17
-            }
-            kotlinOptions {
-                jvmTarget = "17"
-            }
-        }
-
-        project.dependencies {
-            "implementation"(libs.androidx.core.ktx)
-            "implementation"(libs.androidx.lifecycle.runtime)
-            "implementation"(libs.androidx.lifecycle.viewmodel)
-            "implementation"(libs.kotlinx.coroutines.android)
-            "implementation"(libs.kotlinx.coroutines.test)
-            "implementation"(libs.hilt.android)
-            "kapt"(libs.hilt.compiler)
-        }
-
-        project.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile::class.java).configureEach {
-            kotlinOptions {
-                freeCompilerArgs += listOf(
-                    "-Xopt-in=kotlin.RequiresOptIn",
-                    "-Xopt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
-                    "-Xopt-in=androidx.compose.material3.ExperimentalMaterial3Api"
-                )
-            }
-        }
+        project.plugins.apply("com.google.devtools.ksp")
     }
 }
