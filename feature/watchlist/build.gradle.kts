@@ -7,11 +7,48 @@ plugins {
 android {
     namespace = "com.nospoilz.watchlist"
     compileSdk = 34
+
+    defaultConfig {
+        minSdk = 30
+        targetSdk = 34
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        compose = true
+    }
 }
 
 dependencies {
+    implementation(project(":core:model"))
     implementation(project(":core:data"))
     implementation(project(":core:designsystem"))
-    implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.hilt)
+
+    // Compose
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.material3)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.androidx.activity)
+    implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.kotlinx.coroutines.android)
+
+    // Test
+    testImplementation(libs.junit)
+    testImplementation(libs.kotest.assertions)
+    testImplementation(libs.kotest.runner.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.robolectric)
+    androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.kotest.assertions)
+    androidTestImplementation(libs.kotest.runner.junit)
 }

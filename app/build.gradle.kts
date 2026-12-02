@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.kotlinAndroid)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.hilt)
+    id("org.jetbrains.kotlin.kapt")
 }
 
 android {
@@ -69,6 +71,7 @@ dependencies {
 
     // Hilt
     implementation(libs.hilt.android)
+    kapt(libs.hilt.compiler)
 
     // Coroutines and Serialization
     implementation(libs.kotlinx.coroutines.android)
@@ -103,4 +106,10 @@ dependencies {
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.kotest.assertions)
     androidTestImplementation(libs.kotest.runner.junit)
+}
+
+configurations.all {
+    resolutionStrategy {
+        // No forced dependency - let versions resolve naturally
+    }
 }
