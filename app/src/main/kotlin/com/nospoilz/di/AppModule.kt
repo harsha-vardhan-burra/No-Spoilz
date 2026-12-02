@@ -1,5 +1,9 @@
 package com.nospoilz.di
 
+import android.content.Context
+import androidx.room.Room
+import com.nospoilz.data.db.AppDatabase
+import com.nospoilz.data.repository.WatchlistRepository
 import com.nospoilz.detection.AiClassifier
 import com.nospoilz.detection.DetectionEngine
 import com.nospoilz.detection.MediaAnalyzer
@@ -13,6 +17,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Singleton
 
 @Module
@@ -59,5 +64,22 @@ object AppModule {
         aiClassifier: AiClassifier
     ): DetectionEngine {
         return DetectionEngine(mediaAnalyzer, aiClassifier)
+    }
+
+    // Data layer dependencies
+    @Provides
+    @Singleton
+    fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
+        return Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            "nospoilz.db"
+        ).fallbackToDestructiveMigration().build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideWatchlistRepository(db: AppDatabase): WatchlistRepository {
+        return WatchlistRepository(db)
     }
 }
