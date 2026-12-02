@@ -1,6 +1,7 @@
 package com.nospoilz.watchlist
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,15 +17,13 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nospoilz.model.Sensitivity
 import com.nospoilz.model.WatchItem
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
@@ -61,11 +60,12 @@ fun WatchlistScreen(
                 .padding(16.dp)
         ) {
             if (isLoading) {
-                Text(
-                    "Loading...",
+                Box(
                     modifier = Modifier.fillMaxSize(),
-                    textAlign = TextAlign.Center
-                )
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Loading...")
+                }
             } else if (items.isEmpty()) {
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -86,12 +86,8 @@ fun WatchlistScreen(
                     items(items) { item ->
                         WatchItemCard(
                             item = item,
-                            onEdit = { onEditClick(item) },
-                            onToggle = {
-                                LaunchedEffect(item.id) {
-                                    viewModel.markSeen(item.id)
-                                }
-                            }
+                            viewModel = viewModel,
+                            onEdit = { onEditClick(item) }
                         )
                     }
                 }
@@ -103,9 +99,11 @@ fun WatchlistScreen(
 @Composable
 fun WatchItemCard(
     item: WatchItem,
-    onEdit: () -> Unit,
-    onToggle: () -> Unit
+    viewModel: WatchlistViewModel,
+    onEdit: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -146,7 +144,11 @@ fun WatchItemCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onToggle) {
+                    IconButton(onClick = {
+                        scope.launch {
+                            viewModel.markSeen(item.id)
+                        }
+                    }) {
                         Icon(
                             imageVector = if (item.state == com.nospoilz.model.WatchItemState.Seen) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                             contentDescription = if (item.state == com.nospoilz.model.WatchItemState.Seen) "Restore" else "Mark as seen"
