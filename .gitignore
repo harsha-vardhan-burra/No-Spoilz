@@ -1,6 +1,10 @@
 # Build outputs
 /build
 /**/build/
+
+# IDE build output directories
+**/bin/
+**/*.class
 /**/build/**/outputs/
 
 # Gradle
