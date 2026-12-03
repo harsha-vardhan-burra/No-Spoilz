@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "updatedAt": 1733097600000,
+  "spoilerTerms": [
+    {"term": "spoiler", "weight": 0.9, "language": "en", "category": "Generic"},
+    {"term": "ending", "weight": 0.85, "language": "en", "category": "Generic"},
+    {"term": "twist", "weight": 0.9, "language": "en", "category": "Generic"},
+    {"term": "plot twist", "weight": 0.95, "language": "en", "category": "Generic"},
+    {"term": "spoilers ahead", "weight": 0.98, "language": "en", "category": "Generic"},
+    {"term": "dies", "weight": 0.95, "language": "en", "category": "PlotEvent"},
+    {"term": "death", "weight": 0.9, "language": "en", "category": "CharacterFate"},
+    {"term": "killed", "weight": 0.95, "language": "en", "category": "PlotEvent"},
+    {"term": "betrays", "weight": 0.9, "language": "en", "category": "PlotEvent"},
+    {"term": "betrayal", "weight": 0.85, "language": "en", "category": "PlotEvent"},
+    {"term": "survives", "weight": 0.7, "language": "en", "category": "CharacterFate"},
+    {"term": "returns", "weight": 0.8, "language": "en", "category": "CharacterFate"},
+    {"term": "revealed", "weight": 0.75, "language": "en", "category": "PlotEvent"},
+    {"term": "secret", "weight": 0.6, "language": "en", "category": "Generic"},
+    {"term": "leak", "weight": 0.9, "language": "en", "category": "LeakedContent"},
+    {"term": "leaked", "weight": 0.9, "language": "en", "category": "LeakedContent"},
+    {"term": "bootleg", "weight": 0.85, "language": "en", "category": "LeakedContent"},
+    {"term": "post-credit", "weight": 0.9, "language": "en", "category": "PostCredit"},
+    {"term": "mid-credit", "weight": 0.9, "language": "en", "category": "PostCredit"},
+    {"term": "end credit", "weight": 0.85, "language": "en", "category": "PostCredit"},
+    {"term": "shocked", "weight": 0.6, "language": "en", "category": "Reaction"},
+    {"term": "can't believe", "weight": 0.7, "language": "en", "category": "Reaction"},
+    {"term": "mind blown", "weight": 0.8, "language": "en", "category": "Reaction"},
+    {"term": "spoil", "weight": 0.9, "language": "en", "category": "Generic"},
+    {"term": "spoilt", "weight": 0.8, "language": "en", "category": "Generic"},
+    {"term": "ruined", "weight": 0.8, "language": "en", "category": "Reaction"}
+  ],
+  "titleFactSheets": {
+    "Avengers: Endgame": {
+      "title": "Avengers: Endgame",
+      "facts": [
+        "Tony Stark sacrifices himself",
+        "Steve Rogers returns the stones and stays in the past",
+        "Natasha Romanoff dies on Vormir",
+        "Thanos is defeated",
+        "Five year time jump"
+      ],
+      "releaseDate": 1555632000000
+    },
+    "Spider-Man: No Way Home": {
+      "title": "Spider-Man: No Way Home",
+      "facts": [
+        "Three Spider-Men appear",
+        "Green Goblin, Doc Ock, Electro, Sandman, Lizard return",
+        "Aunt May dies",
+        "Everyone forgets Peter Parker",
+        "Venom post-credit scene"
+      ],
+      "releaseDate": 1638835200000
+    },
+    "Game of Thrones Season 8": {
+      "title": "Game of Thrones Season 8",
+      "facts": [
+        "Night King killed by Arya",
+        "Daenerys burns King's Landing",
+        "Jon Snow kills Daenerys",
+        "Bran becomes King",
+        "Sansa becomes Queen in the North"
+      ],
+      "releaseDate": 1554076800000
+    }
+  }
+}
