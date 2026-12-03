@@ -313,21 +313,34 @@ fun AddEditWatchItemScreen(
     var isExistingItem by remember { mutableStateOf<WatchItem?>(null) }
     var nameError by remember { mutableStateOf<String?>(null) }
 
+    // Edit-mode load state: null = still loading, false = loaded (or not found),
+    // true = loaded successfully. Guards against saving before load completes
+    // and against flashing an empty form.
+    var loadComplete by remember { mutableStateOf(itemId == null) }
+    var loadFailed by remember { mutableStateOf(false) }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+
     // Load existing item when editing.
     LaunchedEffect(itemId) {
         if (itemId != null) {
-            viewModel.getItemById(itemId)?.let { item ->
+            val item = viewModel.getItemById(itemId)
+            if (item != null) {
                 isExistingItem = item
                 name = item.name
                 aliasesText = item.aliases.joinToString(", ")
                 hashtagsText = item.hashtags.joinToString(", ")
                 entitiesText = item.entities.joinToString(", ")
                 sensitivity = item.sensitivity
+            } else {
+                // Missing/deleted item: don't allow an empty-form save.
+                loadFailed = true
             }
+            loadComplete = true
         }
     }
 
-    // Navigate back after a successful save (insert or update).
+    // One-shot events: navigate back only on ItemSaved; surface errors via snackbar.
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -336,8 +349,8 @@ fun AddEditWatchItemScreen(
                     onSave()
                 }
                 is WatchlistEvent.Error -> {
+                    snackbarHostState.showSnackbar(event.message)
                     viewModel.consumeEvent()
-                    onCancel()
                 }
                 null -> Unit
             }
@@ -356,86 +369,126 @@ fun AddEditWatchItemScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
-                        if (name.isBlank()) {
-                            nameError = "Title name is required"
-                            return@IconButton
-                        }
-                        val existing = isExistingItem
-                        scope.launch {
-                            if (existing != null) {
-                                viewModel.updateItem(
-                                    existing.copy(
+                    IconButton(
+                        enabled = loadComplete && !loadFailed,
+                        onClick = {
+                            if (name.isBlank()) {
+                                nameError = "Title name is required"
+                                return@IconButton
+                            }
+                            val existing = isExistingItem
+                            scope.launch {
+                                if (existing != null) {
+                                    viewModel.updateItem(
+                                        existing.copy(
+                                            name = name.trim(),
+                                            aliases = splitCsv(aliasesText),
+                                            hashtags = splitCsv(hashtagsText),
+                                            entities = splitCsv(entitiesText),
+                                            sensitivity = sensitivity
+                                        )
+                                    )
+                                } else {
+                                    viewModel.addItem(
                                         name = name.trim(),
                                         aliases = splitCsv(aliasesText),
                                         hashtags = splitCsv(hashtagsText),
                                         entities = splitCsv(entitiesText),
                                         sensitivity = sensitivity
                                     )
-                                )
-                            } else {
-                                viewModel.addItem(
-                                    name = name.trim(),
-                                    aliases = splitCsv(aliasesText),
-                                    hashtags = splitCsv(hashtagsText),
-                                    entities = splitCsv(entitiesText),
-                                    sensitivity = sensitivity
-                                )
+                                }
                             }
                         }
-                    }) {
+                    ) {
                         Icon(Icons.Filled.Add, contentDescription = "Save")
                     }
                 }
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            OutlinedTextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    if (it.isNotBlank()) nameError = null
-                },
-                label = { Text("Title Name *") },
-                placeholder = { Text("Enter movie/show name") },
-                isError = nameError != null,
-                supportingText = { nameError?.let { Text(it) } },
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = aliasesText,
-                onValueChange = { aliasesText = it },
-                label = { Text("Aliases (comma separated)") },
-                placeholder = { Text("Alternative names") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = hashtagsText,
-                onValueChange = { hashtagsText = it },
-                label = { Text("Hashtags (comma separated)") },
-                placeholder = { Text("#tag1, #tag2") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = entitiesText,
-                onValueChange = { entitiesText = it },
-                label = { Text("Entities (comma separated)") },
-                placeholder = { Text("Characters, actors, places") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Column {
-                Text("Sensitivity", style = MaterialTheme.typography.titleMedium)
-                AssistStateTabs(
-                    selected = sensitivity,
-                    onSelect = { sensitivity = it }
-                )
+        when {
+            // Edit mode, item still loading: show a spinner, not an empty form.
+            !loadComplete -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            // Edit mode, item not found (deleted or bad id).
+            loadFailed -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "This title no longer exists",
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    Button(onClick = onCancel, modifier = Modifier.padding(top = 16.dp)) {
+                        Text("Go Back")
+                    }
+                }
+            }
+
+            else -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = {
+                            name = it
+                            if (it.isNotBlank()) nameError = null
+                        },
+                        label = { Text("Title Name *") },
+                        placeholder = { Text("Enter movie/show name") },
+                        isError = nameError != null,
+                        supportingText = { nameError?.let { Text(it) } },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = aliasesText,
+                        onValueChange = { aliasesText = it },
+                        label = { Text("Aliases (comma separated)") },
+                        placeholder = { Text("Alternative names") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = hashtagsText,
+                        onValueChange = { hashtagsText = it },
+                        label = { Text("Hashtags (comma separated)") },
+                        placeholder = { Text("#tag1, #tag2") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = entitiesText,
+                        onValueChange = { entitiesText = it },
+                        label = { Text("Entities (comma separated)") },
+                        placeholder = { Text("Characters, actors, places") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Column {
+                        Text("Sensitivity", style = MaterialTheme.typography.titleMedium)
+                        AssistStateTabs(
+                            selected = sensitivity,
+                            onSelect = { sensitivity = it }
+                        )
+                    }
+                }
             }
         }
     }
