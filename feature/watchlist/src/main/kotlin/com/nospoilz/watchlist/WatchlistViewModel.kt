@@ -7,7 +7,12 @@ import com.nospoilz.model.Sensitivity
 import com.nospoilz.model.WatchItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -16,75 +21,148 @@ class WatchlistViewModel @Inject constructor(
     private val repository: WatchlistRepository
 ) : ViewModel() {
 
-    private val _items = MutableStateFlow<List<WatchItem>>(emptyList())
-    val items = _items.asStateFlow()
+    /**
+     * Emits whenever the user changes tab or sensitivity filter.
+     */
+    private val filterState = MutableStateFlow(WatchlistFilter())
 
-    private val _isLoading = MutableStateFlow(false)
-    val isLoading = _isLoading.asStateFlow()
+    private val itemsFlow = repository.getAll()
+        .catch { throwable ->
+            emitError("Failed to load watchlist: ${throwable.message}")
+            emit(emptyList())
+        }
 
-    private val _error = MutableStateFlow<String?>(null)
-    val error = _error.asStateFlow()
+    /**
+     * Single source of UI truth. Combines the repository stream with filter
+     * state so the list updates reactively on inserts, updates, deletes and
+     * state transitions without any manual reload calls.
+     */
+    val uiState: StateFlow<WatchlistUiState> =
+        combine(itemsFlow, filterState) { items, filters ->
+            WatchlistUiState(
+                items = items,
+                selectedTab = filters.tab,
+                selectedSensitivity = filters.sensitivity,
+                isLoading = false,
+                errorMessage = null
+            )
+        }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = WatchlistUiState(isLoading = true)
+            )
 
-    init {
-        loadItems()
+    /**
+     * One-shot side channel for events the list state can't express
+     * (e.g. "item saved with id X" for navigation).
+     */
+    private val _events = MutableStateFlow<WatchlistEvent?>(null)
+    val events: StateFlow<WatchlistEvent?> = _events.asStateFlow()
+
+    /**
+     * One-shot lookup for pre-filling the edit form. The reactive list state
+     * is filtered by the active tab, so the edit screen reads from the
+     * repository directly instead of the UI state.
+     */
+    suspend fun getItemById(id: Long): WatchItem? = repository.getById(id)
+
+    fun selectTab(tab: WatchlistTab) {
+        filterState.value = filterState.value.copy(tab = tab)
     }
 
-    fun loadItems() {
+    fun selectSensitivity(sensitivity: Sensitivity?) {
+        filterState.value = filterState.value.copy(sensitivity = sensitivity)
+    }
+
+    fun addItem(
+        name: String,
+        aliases: List<String> = emptyList(),
+        hashtags: List<String> = emptyList(),
+        entities: List<String> = emptyList(),
+        releaseDate: Long? = null,
+        sensitivity: Sensitivity = Sensitivity.Balanced
+    ) {
         viewModelScope.launch {
-            _isLoading.value = true
-            _error.value = null
             try {
-                _items.value = repository.getAllList()
+                val item = WatchItem(
+                    name = name,
+                    aliases = aliases,
+                    hashtags = hashtags,
+                    entities = entities,
+                    releaseDate = releaseDate,
+                    sensitivity = sensitivity
+                )
+                val id = repository.insert(item)
+                _events.value = WatchlistEvent.ItemSaved(id)
             } catch (e: Exception) {
-                _error.value = "Failed to load watchlist: ${e.message}"
-            } finally {
-                _isLoading.value = false
+                _events.value = WatchlistEvent.Error("Failed to add title: ${e.message}")
             }
         }
     }
 
-    suspend fun addItem(name: String, aliases: List<String> = emptyList(), hashtags: List<String> = emptyList(), entities: List<String> = emptyList(), releaseDate: Long? = null, sensitivity: Sensitivity = Sensitivity.Balanced): Long {
-        val item = WatchItem(
-            name = name,
-            aliases = aliases,
-            hashtags = hashtags,
-            entities = entities,
-            releaseDate = releaseDate,
-            sensitivity = sensitivity
-        )
-        val id = repository.insert(item)
-        loadItems()
-        return id
+    fun updateItem(item: WatchItem) {
+        viewModelScope.launch {
+            try {
+                repository.update(item)
+                _events.value = WatchlistEvent.ItemSaved(item.id)
+            } catch (e: Exception) {
+                _events.value = WatchlistEvent.Error("Failed to update title: ${e.message}")
+            }
+        }
     }
 
-    suspend fun updateItem(item: WatchItem) {
-        repository.update(item)
-        loadItems()
+    fun deleteItem(id: Long) {
+        viewModelScope.launch {
+            try {
+                repository.delete(id)
+            } catch (e: Exception) {
+                _events.value = WatchlistEvent.Error("Failed to delete title: ${e.message}")
+            }
+        }
     }
 
-    suspend fun deleteItem(id: Long) {
-        repository.delete(id)
-        loadItems()
+    fun markSeen(id: Long) {
+        viewModelScope.launch {
+            try {
+                repository.markSeen(id)
+            } catch (e: Exception) {
+                _events.value = WatchlistEvent.Error("Failed to mark as seen: ${e.message}")
+            }
+        }
     }
 
-    suspend fun markSeen(id: Long) {
-        repository.markSeen(id)
-        loadItems()
+    fun restore(id: Long) {
+        viewModelScope.launch {
+            try {
+                repository.restore(id)
+            } catch (e: Exception) {
+                _events.value = WatchlistEvent.Error("Failed to restore: ${e.message}")
+            }
+        }
     }
 
-    suspend fun restore(id: Long) {
-        repository.restore(id)
-        loadItems()
+    fun consumeEvent() {
+        _events.value = null
     }
 
-    suspend fun exportWatchlist(): String {
-        val items = repository.getAllList()
-        // TODO: Export to JSON
-        return ""
+    private fun emitError(message: String) {
+        // Surface the failure through the event channel as well as a last-writer
+        // error holder, since combine() can't emit an error state directly here.
+        _events.value = WatchlistEvent.Error(message)
     }
+}
 
-    suspend fun importWatchlist(json: String) {
-        // TODO: Import from JSON
-        loadItems()
-    }
+/**
+ * User-selected filters, kept separate from the immutable UI state snapshot.
+ */
+private data class WatchlistFilter(
+    val tab: WatchlistTab = WatchlistTab.All,
+    val sensitivity: Sensitivity? = null
+)
+
+/** One-shot UI events. */
+sealed class WatchlistEvent {
+    data class ItemSaved(val id: Long) : WatchlistEvent()
+    data class Error(val message: String) : WatchlistEvent()
 }

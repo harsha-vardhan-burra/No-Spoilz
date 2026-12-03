@@ -1,97 +1,78 @@
 package com.nospoilz.data.repository
 
-import com.nospoilz.data.db.AppDatabase
-import com.nospoilz.data.db.WatchItemEntity
+import com.nospoilz.model.Sensitivity
 import com.nospoilz.model.WatchItem
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
 /**
- * Repository for the user's watchlist.
+ * Repository interface for the user's watchlist.
  *
- * Serialization boundary: all JSON handling for list/enum columns lives in
- * [com.nospoilz.data.db.Converters] (registered on [AppDatabase]). This class
- * performs only entity <-> domain mapping, never encoding/decoding.
+ * Abstracted for testability - allows injection of fake/in-memory implementations.
  */
-class WatchlistRepository constructor(
-    private val db: AppDatabase
-) {
+interface WatchlistRepository {
 
-    fun getAll(): Flow<List<WatchItem>> {
-        return db.watchItemDao().getAll().map { entities ->
-            entities.map { entityToWatchItem(it) }
-        }
-    }
+    /**
+     * Returns a cold Flow of all watch items, ordered by created_at DESC.
+     */
+    fun getAll(): Flow<List<WatchItem>>
 
-    fun getProtecting(): Flow<List<WatchItem>> {
-        return db.watchItemDao().getProtecting().map { entities ->
-            entities.map { entityToWatchItem(it) }
-        }
-    }
+    /**
+     * Returns a Flow of only protecting (unseen) items.
+     */
+    fun getProtecting(): Flow<List<WatchItem>>
 
-    suspend fun getAllList(): List<WatchItem> {
-        return db.watchItemDao().getAllList().map { entityToWatchItem(it) }
-    }
+    /**
+     * Returns a Flow of only seen items.
+     */
+    fun getSeen(): Flow<List<WatchItem>>
 
-    suspend fun getById(id: Long): WatchItem? {
-        return db.watchItemDao().getById(id)?.let { entityToWatchItem(it) }
-    }
+    /**
+     * Returns a list of all items (one-time query).
+     */
+    suspend fun getAllList(): List<WatchItem>
 
-    suspend fun insert(item: WatchItem): Long {
-        return db.watchItemDao().insert(watchItemToEntity(item))
-    }
+    /**
+     * Returns the item with the given ID, or null if not found.
+     */
+    suspend fun getById(id: Long): WatchItem?
 
-    suspend fun insertAll(items: List<WatchItem>): List<Long> {
-        return db.watchItemDao().insertAll(items.map { watchItemToEntity(it) })
-    }
+    /**
+     * Inserts a new item and returns its generated ID.
+     */
+    suspend fun insert(item: WatchItem): Long
 
-    suspend fun update(item: WatchItem) {
-        db.watchItemDao().update(watchItemToEntity(item))
-    }
+    /**
+     * Inserts multiple items and returns their generated IDs.
+     */
+    suspend fun insertAll(items: List<WatchItem>): List<Long>
 
-    suspend fun delete(id: Long) {
-        db.watchItemDao().deleteById(id)
-    }
+    /**
+     * Updates an existing item.
+     */
+    suspend fun update(item: WatchItem)
 
-    suspend fun markSeen(id: Long) {
-        db.watchItemDao().markSeen(id, System.currentTimeMillis())
-    }
+    /**
+     * Deletes the item with the given ID.
+     */
+    suspend fun delete(id: Long)
 
-    suspend fun restore(id: Long) {
-        db.watchItemDao().restore(id, System.currentTimeMillis())
-    }
+    /**
+     * Marks the item with the given ID as seen.
+     */
+    suspend fun markSeen(id: Long)
 
-    suspend fun count(): Int {
-        return db.watchItemDao().count()
-    }
+    /**
+     * Restores the item with the given ID to protecting state.
+     */
+    suspend fun restore(id: Long)
 
-    private fun entityToWatchItem(entity: WatchItemEntity): WatchItem {
-        return WatchItem(
-            id = entity.id,
-            name = entity.name,
-            aliases = entity.aliases,
-            hashtags = entity.hashtags,
-            entities = entity.entities,
-            releaseDate = entity.releaseDate,
-            sensitivity = entity.sensitivity,
-            state = entity.state,
-            createdAt = entity.createdAt,
-            updatedAt = entity.updatedAt
-        )
-    }
+    /**
+     * Returns the total count of items in the watchlist.
+     */
+    suspend fun count(): Int
 
-    private fun watchItemToEntity(item: WatchItem): WatchItemEntity {
-        return WatchItemEntity(
-            id = item.id,
-            name = item.name,
-            aliases = item.aliases,
-            hashtags = item.hashtags,
-            entities = item.entities,
-            releaseDate = item.releaseDate,
-            sensitivity = item.sensitivity,
-            state = item.state,
-            createdAt = item.createdAt,
-            updatedAt = item.updatedAt
-        )
-    }
+    /**
+     * Returns items filtered by sensitivity (one-time query).
+     */
+    suspend fun getBySensitivity(sensitivity: Sensitivity): List<WatchItem>
 }

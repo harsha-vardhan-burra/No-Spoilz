@@ -3,11 +3,11 @@ package com.nospoilz.data.di
 import android.content.Context
 import androidx.room.Room
 import com.nospoilz.data.db.AppDatabase
-import com.nospoilz.data.db.LexiconDao
-import com.nospoilz.data.db.WatchItemDao
 import com.nospoilz.data.prefs.PreferencesRepository
 import com.nospoilz.data.repository.LexiconRepository
+import com.nospoilz.data.repository.RoomWatchlistRepository
 import com.nospoilz.data.repository.WatchlistRepository
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -31,12 +31,6 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun provideWatchlistRepository(db: AppDatabase): WatchlistRepository {
-        return WatchlistRepository(db)
-    }
-
-    @Provides
-    @Singleton
     fun provideLexiconRepository(db: AppDatabase): LexiconRepository {
         return LexiconRepository(db)
     }
@@ -46,4 +40,13 @@ object DataModule {
     fun providePreferencesRepository(@ApplicationContext context: Context): PreferencesRepository {
         return PreferencesRepository(context)
     }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class DataBindsModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindWatchlistRepository(impl: RoomWatchlistRepository): WatchlistRepository
 }
