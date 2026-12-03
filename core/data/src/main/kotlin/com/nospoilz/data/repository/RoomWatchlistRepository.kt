@@ -1,10 +1,9 @@
 package com.nospoilz.data.repository
 
 import com.nospoilz.data.db.AppDatabase
-import javax.inject.Inject
 import com.nospoilz.data.db.WatchItemEntity
-import com.nospoilz.model.Sensitivity
 import com.nospoilz.model.WatchItem
+import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -25,12 +24,6 @@ class RoomWatchlistRepository @Inject constructor(
 
     override fun getProtecting(): Flow<List<WatchItem>> {
         return db.watchItemDao().getProtecting().map { entities ->
-            entities.map { entityToWatchItem(it) }
-        }
-    }
-
-    override fun getSeen(): Flow<List<WatchItem>> {
-        return db.watchItemDao().getSeen().map { entities ->
             entities.map { entityToWatchItem(it) }
         }
     }
@@ -69,13 +62,6 @@ class RoomWatchlistRepository @Inject constructor(
 
     override suspend fun count(): Int {
         return db.watchItemDao().count()
-    }
-
-    override suspend fun getBySensitivity(sensitivity: Sensitivity): List<WatchItem> {
-        // Query all items and filter in memory since Room doesn't support enum column queries well
-        // with the existing entity structure. This is a temporary solution until we consider
-        // adding a dedicated query for sensitivity filtering.
-        return getAllList().filter { it.sensitivity == sensitivity }
     }
 
     private fun entityToWatchItem(entity: WatchItemEntity): WatchItem {

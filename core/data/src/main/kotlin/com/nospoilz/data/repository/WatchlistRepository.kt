@@ -1,6 +1,5 @@
 package com.nospoilz.data.repository
 
-import com.nospoilz.model.Sensitivity
 import com.nospoilz.model.WatchItem
 import kotlinx.coroutines.flow.Flow
 
@@ -18,13 +17,9 @@ interface WatchlistRepository {
 
     /**
      * Returns a Flow of only protecting (unseen) items.
+     * Used by detection to find items that still need protection.
      */
     fun getProtecting(): Flow<List<WatchItem>>
-
-    /**
-     * Returns a Flow of only seen items.
-     */
-    fun getSeen(): Flow<List<WatchItem>>
 
     /**
      * Returns a list of all items (one-time query).
@@ -70,9 +65,4 @@ interface WatchlistRepository {
      * Returns the total count of items in the watchlist.
      */
     suspend fun count(): Int
-
-    /**
-     * Returns items filtered by sensitivity (one-time query).
-     */
-    suspend fun getBySensitivity(sensitivity: Sensitivity): List<WatchItem>
 }

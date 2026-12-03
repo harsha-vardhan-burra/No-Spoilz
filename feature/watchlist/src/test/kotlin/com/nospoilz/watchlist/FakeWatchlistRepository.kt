@@ -1,7 +1,6 @@
 package com.nospoilz.watchlist
 
 import com.nospoilz.data.repository.WatchlistRepository
-import com.nospoilz.model.Sensitivity
 import com.nospoilz.model.WatchItem
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -36,9 +35,6 @@ class FakeWatchlistRepository(
 
     override fun getProtecting(): Flow<List<WatchItem>> =
         _all.map { list -> list.filter { it.state == com.nospoilz.model.WatchItemState.Protecting } }
-
-    override fun getSeen(): Flow<List<WatchItem>> =
-        _all.map { list -> list.filter { it.state == com.nospoilz.model.WatchItemState.Seen } }
 
     override suspend fun getAllList(): List<WatchItem> = mutex.withLock {
         items.value.values.sortedByDescending { it.createdAt }.toList()
@@ -101,9 +97,6 @@ class FakeWatchlistRepository(
     override suspend fun count(): Int = mutex.withLock {
         items.value.size
     }
-
-    override suspend fun getBySensitivity(sensitivity: Sensitivity): List<WatchItem> =
-        getAllList().filter { it.sensitivity == sensitivity }
 
     private fun currentSnapshot(): List<WatchItem> =
         items.value.values.sortedByDescending { it.createdAt }

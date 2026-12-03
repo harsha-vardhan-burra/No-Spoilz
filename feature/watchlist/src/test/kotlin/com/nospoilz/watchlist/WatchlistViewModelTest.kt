@@ -1,6 +1,7 @@
 package com.nospoilz.watchlist
 
 import app.cash.turbine.test
+import com.nospoilz.data.repository.WatchlistRepository
 import com.nospoilz.model.Sensitivity
 import com.nospoilz.model.WatchItem
 import com.nospoilz.model.WatchItemState
@@ -11,6 +12,8 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -222,6 +225,48 @@ class WatchlistViewModelTest : FunSpec({
 
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+    }
+
+    test("repository load error surfaces as Error event and empty list, not a crash") {
+        runTest(dispatcher) {
+            val failingRepo = object : WatchlistRepository by FakeWatchlistRepository() {
+                override fun getAll(): Flow<List<WatchItem>> = flow {
+                    throw RuntimeException("db locked")
+                }
+            }
+            val vm = WatchlistViewModel(failingRepo)
+
+            // Error path: the stream recovers to an empty list and raises an event.
+            vm.uiState.test {
+                awaitItem() // initial loading
+                val recovered = awaitItem()
+                recovered.isLoading shouldBe false
+                recovered.items shouldHaveSize 0
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            vm.events.value shouldBe WatchlistEvent.Error("Failed to load watchlist: db locked")
+        }
+    }
+
+    test("action error (failed insert) surfaces as Error event") {
+        runTest(dispatcher) {
+            val failingRepo = object : WatchlistRepository by FakeWatchlistRepository() {
+                override suspend fun insert(item: WatchItem): Long {
+                    throw RuntimeException("disk full")
+                }
+            }
+            val vm = WatchlistViewModel(failingRepo)
+            testScheduler.advanceUntilIdle()
+
+            vm.addItem(name = "Won't Save")
+            testScheduler.advanceUntilIdle()
+
+            vm.events.value shouldBe WatchlistEvent.Error("Failed to add title: disk full")
+
+            vm.consumeEvent()
+            vm.events.value.shouldBeNull()
         }
     }
 })

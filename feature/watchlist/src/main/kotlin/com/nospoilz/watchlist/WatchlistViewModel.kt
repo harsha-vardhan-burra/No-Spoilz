@@ -43,8 +43,7 @@ class WatchlistViewModel @Inject constructor(
                 items = items,
                 selectedTab = filters.tab,
                 selectedSensitivity = filters.sensitivity,
-                isLoading = false,
-                errorMessage = null
+                isLoading = false
             )
         }
             .stateIn(

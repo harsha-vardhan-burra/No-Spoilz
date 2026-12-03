@@ -16,13 +16,13 @@ enum class WatchlistTab(val label: String) {
  *
  * A single immutable data class (not a sealed hierarchy) so the active tab,
  * sensitivity filter, and search query persist across loading and error states.
+ * Errors are surfaced via WatchlistEvent.Error on the events channel (rendered as Snackbar).
  */
 data class WatchlistUiState(
     val items: List<WatchItem> = emptyList(),
     val selectedTab: WatchlistTab = WatchlistTab.All,
     val selectedSensitivity: Sensitivity? = null,
-    val isLoading: Boolean = false,
-    val errorMessage: String? = null
+    val isLoading: Boolean = false
 ) {
     /**
      * Items after applying the tab and sensitivity filters, in display order.
