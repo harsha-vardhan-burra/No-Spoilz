@@ -14,6 +14,9 @@ interface LexiconDao {
     @Query("SELECT * FROM lexicon WHERE version = (SELECT MAX(version) FROM lexicon)")
     fun getLatest(): Flow<LexiconEntity?>
 
+    @Query("SELECT * FROM lexicon WHERE version = (SELECT MAX(version) FROM lexicon)")
+    suspend fun getLatestOnce(): LexiconEntity?
+
     @Query("SELECT * FROM lexicon WHERE version = :version")
     suspend fun getByVersion(version: Int): LexiconEntity?
 

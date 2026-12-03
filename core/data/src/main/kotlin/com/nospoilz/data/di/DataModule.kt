@@ -3,8 +3,10 @@ package com.nospoilz.data.di
 import android.content.Context
 import androidx.room.Room
 import com.nospoilz.data.db.AppDatabase
+import com.nospoilz.data.lexicon.LexiconLoader
 import com.nospoilz.data.prefs.PreferencesRepository
 import com.nospoilz.data.repository.LexiconRepository
+import com.nospoilz.data.repository.RoomLexiconRepository
 import com.nospoilz.data.repository.RoomWatchlistRepository
 import com.nospoilz.data.repository.WatchlistRepository
 import dagger.Binds
@@ -31,14 +33,19 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun provideLexiconRepository(db: AppDatabase): LexiconRepository {
-        return LexiconRepository(db)
+    fun providePreferencesRepository(@ApplicationContext context: Context): PreferencesRepository {
+        return PreferencesRepository(context)
     }
 
     @Provides
     @Singleton
-    fun providePreferencesRepository(@ApplicationContext context: Context): PreferencesRepository {
-        return PreferencesRepository(context)
+    fun provideLexiconLoader(
+        repository: LexiconRepository,
+        @ApplicationContext context: Context
+    ): LexiconLoader {
+        return LexiconLoader(repository) {
+            context.assets.open("lexicon/lexicon.json").bufferedReader().readText()
+        }
     }
 }
 
@@ -49,4 +56,8 @@ abstract class DataBindsModule {
     @Binds
     @Singleton
     abstract fun bindWatchlistRepository(impl: RoomWatchlistRepository): WatchlistRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLexiconRepository(impl: RoomLexiconRepository): LexiconRepository
 }
