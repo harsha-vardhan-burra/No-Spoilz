@@ -19,28 +19,35 @@ object NavRoutes {
     const val WATCHLIST = "watchlist"
     const val ADD_WATCH_ITEM = "add_watch_item"
     const val EDIT_WATCH_ITEM = "edit_watch_item/{itemId}"
+
+    /** Builds the concrete edit route for the given item id. */
+    fun editWatchItem(itemId: Long): String = "edit_watch_item/$itemId"
 }
 
 /**
  * App-level navigation host containing the watchlist feature screens.
  *
- * WatchlistViewModel is hoisted to the NavHost level so a single instance
- * is shared across all destinations. This preserves reactive state and
- * prevents write abortion when popping back.
+ * Each destination scopes its own [WatchlistViewModel] via hiltViewModel()
+ * (NavBackStackEntry-scoped). The events stream is therefore isolated per
+ * screen, the list screen's tab/filter state survives on the back stack, and
+ * this host stays decoupled from feature ViewModels. Cross-screen list
+ * updates need no shared instance: the repository is a singleton and its
+ * Room-backed getAll() Flow re-emits the current table state when the list
+ * screen's collector resumes.
  */
 @Composable
 fun NoSpoilzNavHost(
     navController: NavHostController,
-    startDestination: String = NavRoutes.WATCHLIST,
-    viewModel: WatchlistViewModel = hiltViewModel()
+    startDestination: String = NavRoutes.WATCHLIST
 ) {
     NavHost(navController, startDestination) {
         composable(NavRoutes.WATCHLIST) {
+            val viewModel: WatchlistViewModel = hiltViewModel()
             WatchlistScreen(
                 viewModel = viewModel,
                 onAddClick = { navController.navigate(NavRoutes.ADD_WATCH_ITEM) },
                 onEditClick = { item ->
-                    navController.navigate("${NavRoutes.EDIT_WATCH_ITEM.replace("{itemId}", "")}${item.id}")
+                    navController.navigate(NavRoutes.editWatchItem(item.id))
                 }
             )
         }
@@ -50,6 +57,7 @@ fun NoSpoilzNavHost(
             arguments = listOf(navArgument("itemId") { type = NavType.LongType })
         ) { backStackEntry ->
             val itemId = backStackEntry.arguments?.getLong("itemId")
+            val viewModel: WatchlistViewModel = hiltViewModel()
             AddEditWatchItemScreen(
                 itemId = itemId,
                 viewModel = viewModel,
@@ -59,6 +67,7 @@ fun NoSpoilzNavHost(
         }
 
         composable(NavRoutes.ADD_WATCH_ITEM) {
+            val viewModel: WatchlistViewModel = hiltViewModel()
             AddEditWatchItemScreen(
                 itemId = null,
                 viewModel = viewModel,
@@ -75,6 +84,5 @@ fun NoSpoilzNavHost(
 @Composable
 fun NoSpoilzAppNavHost(startDestination: String = NavRoutes.WATCHLIST) {
     val navController = rememberNavController()
-    val viewModel: WatchlistViewModel = hiltViewModel()
-    NoSpoilzNavHost(navController, startDestination, viewModel)
+    NoSpoilzNavHost(navController, startDestination)
 }
