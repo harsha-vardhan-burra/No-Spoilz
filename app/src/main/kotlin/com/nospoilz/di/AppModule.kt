@@ -4,7 +4,6 @@ import com.nospoilz.detection.AiClassifier
 import com.nospoilz.detection.DetectionEngine
 import com.nospoilz.detection.MediaAnalyzer
 import com.nospoilz.detection.SpoilerScorer
-import com.nospoilz.detection.TrieMatcher
 import com.nospoilz.model.AiRequest
 import com.nospoilz.model.AiResult
 import com.nospoilz.model.Decision
@@ -18,10 +17,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
-
-    @Provides
-    @Singleton
-    fun provideTrieMatcher(): TrieMatcher = TrieMatcher()
 
     @Provides
     @Singleton

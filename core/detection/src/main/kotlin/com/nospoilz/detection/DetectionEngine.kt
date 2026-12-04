@@ -9,9 +9,11 @@ import com.nospoilz.model.MediaEvidence
 import com.nospoilz.model.PostKey
 import com.nospoilz.model.PostSnapshot
 import com.nospoilz.model.ReasonCode
+import com.nospoilz.model.Sensitivity
 import com.nospoilz.model.Tier
 import com.nospoilz.model.Verdict
 import com.nospoilz.model.WatchItem
+import com.nospoilz.model.WatchItemState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -27,19 +29,11 @@ class DetectionEngine(
     private val mediaAnalyzer: MediaAnalyzer,
     private val aiClassifier: AiClassifier
 ) {
-    private val titleMatcher = TrieMatcher()
-    private val aliasMatcher = TrieMatcher()
-    private val hashtagMatcher = TrieMatcher()
-    private val entityMatcher = TrieMatcher()
-
     suspend fun evaluate(post: PostSnapshot, ctx: DetectionContext): Verdict = withContext(Dispatchers.Default) {
-        val watchItems = ctx.watchItems.filter { it.state == com.nospoilz.model.WatchItemState.Protecting }
+        val watchItems = ctx.watchItems.filter { it.state == WatchItemState.Protecting }
         if (watchItems.isEmpty()) {
-            return@withContext safeVerdict(post, ReasonCode.Error)
+            return@withContext safeVerdict(ReasonCode.Error)
         }
-
-        // Update matchers with current watchlist terms
-        updateMatchers(watchItems)
 
         // T0: Text matching (titles, aliases, hashtags, entities)
         var bestVerdict: Verdict? = null
@@ -48,7 +42,8 @@ class DetectionEngine(
         for (watchItem in watchItems) {
             val breakdown = SpoilerScorer.scorePost(post, watchItem, ctx.lexicon)
             val sensitivity = ctx.sensitivityOverrides[watchItem.id] ?: watchItem.sensitivity
-            val hasTitleMatch = breakdown.titleScore > 0 || breakdown.aliasScore > 0 || breakdown.hashtagScore > 0 || breakdown.entityScore > 0
+            val hasTitleMatch = breakdown.titleScore > 0 || breakdown.aliasScore > 0 ||
+                breakdown.hashtagScore > 0 || breakdown.entityScore > 0
 
             val decision = SpoilerScorer.decide(breakdown.totalScore, sensitivity, hasTitleMatch)
             val category = SpoilerScorer.categorize(breakdown.matchedTerms, breakdown.spoilerTermScore)
@@ -77,7 +72,7 @@ class DetectionEngine(
                 bestVerdict = verdict
             }
 
-            // Early exit for clear T0/T1 decisions
+            // Early exit for clear T0/T1 cover decisions
             if (decision == Decision.Cover && (tier == Tier.T0_TextMatch || breakdown.spoilerTermScore > 0.8f)) {
                 return@withContext verdict
             }
@@ -102,12 +97,12 @@ class DetectionEngine(
         }
 
         // T3: AI classification - budget permitting
-        val finalCandidate = bestVerdict ?: safeVerdict(post, ReasonCode.Error)
+        val finalCandidate = bestVerdict ?: safeVerdict(ReasonCode.Error)
         if (finalCandidate.decision == Decision.Checking && ctx.aiBudget.canMakeCall()) {
             val aiRequest = AiRequest(post, watchItems)
             try {
                 val aiResult = aiClassifier.classify(aiRequest)
-                val updatedBudget = ctx.aiBudget.recordCall()
+                ctx.aiBudget.recordCall()
                 return@withContext incorporateAiResult(finalCandidate, aiResult).copy(tier = Tier.T3_AIClassifier)
             } catch (e: Exception) {
                 // AI failed, fall back to current verdict with ERROR reason
@@ -130,18 +125,6 @@ class DetectionEngine(
         return@withContext finalCandidate
     }
 
-    private fun updateMatchers(watchItems: List<WatchItem>) {
-        val allTitles = watchItems.map { it.name }
-        val allAliases = watchItems.flatMap { it.aliases }
-        val allHashtags = watchItems.flatMap { it.hashtags }
-        val allEntities = watchItems.flatMap { it.entities }
-
-        titleMatcher.setPatterns(allTitles)
-        aliasMatcher.setPatterns(allAliases)
-        hashtagMatcher.setPatterns(allHashtags)
-        entityMatcher.setPatterns(allEntities)
-    }
-
     private fun buildReasons(breakdown: SpoilerScorer.ScoreBreakdown, decision: Decision): List<ReasonCode> {
         val reasons = mutableListOf<ReasonCode>()
         if (breakdown.titleScore > 0) reasons.add(ReasonCode.TitleMatch)
@@ -153,35 +136,50 @@ class DetectionEngine(
         return reasons
     }
 
-    private fun incorporateMediaEvidence(
+    /**
+     * Incorporates media evidence (OCR text, perceptual-hash matches) into a
+     * suspect verdict.
+     *
+     * OCR text is re-scored as a synthetic post whose caption carries the
+     * recognized text; [verdict.watchItemId] may be null (verdicts are not
+     * always attributable to a single watch item), so the synthetic post's
+     * key is derived from the content hash alone and no `!!` is used. The
+     * original [post] key is not reused because media evidence applies to the
+     * analyzed crop, not the on-screen post identity.
+     *
+     * Internal (not private) so unit tests can exercise the null-id path
+     * directly; `evaluate` only ever produces attributed verdicts.
+     */
+    internal fun incorporateMediaEvidence(
         verdict: Verdict,
         mediaEvidence: MediaEvidence,
         ctx: DetectionContext
     ): Verdict {
         var updatedScore = verdict.score
-        var updatedReasons = verdict.reasons.toMutableList()
+        val updatedReasons = verdict.reasons.toMutableList()
         var updatedCategory = verdict.category
 
         // OCR text matching
         if (mediaEvidence.ocrText.isNotBlank()) {
+            val ocrPost = PostSnapshot(
+                key = PostKey(verdict.watchItemId?.toString() ?: "media", "ocr"),
+                appId = "ocr",
+                bounds = com.nospoilz.model.RectI(0, 0, 0, 0),
+                mediaBounds = null,
+                author = null,
+                caption = mediaEvidence.ocrText,
+                hashtags = emptyList()
+            )
             for (watchItem in ctx.watchItems) {
-                val ocrBreakdown = SpoilerScorer.scorePost(
-                    PostSnapshot(
-                        key = verdict.watchItemId?.let { PostKey("", "") }!!,
-                        appId = "",
-                        bounds = com.nospoilz.model.RectI(0, 0, 0, 0),
-                        mediaBounds = null,
-                        author = null,
-                        caption = mediaEvidence.ocrText,
-                        hashtags = emptyList()
-                    ),
-                    watchItem,
-                    ctx.lexicon
-                )
+                if (watchItem.state != WatchItemState.Protecting) continue
+                val ocrBreakdown = SpoilerScorer.scorePost(ocrPost, watchItem, ctx.lexicon)
                 if (ocrBreakdown.totalScore > 0.3f) {
                     updatedScore = maxOf(updatedScore, ocrBreakdown.totalScore * 0.8f + 0.2f)
                     updatedReasons.add(ReasonCode.OCRTextMatch)
-                    updatedCategory = SpoilerScorer.categorize(ocrBreakdown.matchedTerms, ocrBreakdown.spoilerTermScore) ?: updatedCategory
+                    updatedCategory = SpoilerScorer.categorize(
+                        ocrBreakdown.matchedTerms,
+                        ocrBreakdown.spoilerTermScore
+                    ) ?: updatedCategory
                 }
             }
         }
@@ -195,9 +193,19 @@ class DetectionEngine(
             }
         }
 
-        val decision = if (updatedScore >= SpoilerScorer.getThreshold(
-            ctx.watchItems.firstOrNull { it.id == verdict.watchItemId }?.sensitivity ?: com.nospoilz.model.Sensitivity.Balanced
-        )) Decision.Cover else Decision.Safe
+        val sensitivity = ctx.watchItems.firstOrNull { it.id == verdict.watchItemId }?.sensitivity
+            ?: Sensitivity.Balanced
+
+        // Only re-decide when the analyzer actually produced evidence; an
+        // inconclusive pass keeps the verdict in Checking so the next tier
+        // (T3 AI) can weigh in — or fail open on an exhausted budget.
+        val hasEvidence = mediaEvidence.ocrText.isNotBlank() ||
+            mediaEvidence.phashMatches.any { it.isMatch }
+        val decision = when {
+            !hasEvidence -> verdict.decision
+            updatedScore >= SpoilerScorer.getThreshold(sensitivity) -> Decision.Cover
+            else -> Decision.Safe
+        }
 
         return verdict.copy(
             score = updatedScore,
@@ -218,7 +226,7 @@ class DetectionEngine(
         )
     }
 
-    private fun safeVerdict(post: PostSnapshot, reason: ReasonCode): Verdict {
+    private fun safeVerdict(reason: ReasonCode): Verdict {
         return Verdict(
             watchItemId = null,
             score = 0f,

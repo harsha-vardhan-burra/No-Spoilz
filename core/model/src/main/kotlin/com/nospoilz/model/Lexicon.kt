@@ -11,6 +11,15 @@ data class Lexicon(
 ) {
     val allTerms: List<String>
         get() = spoilerTerms.map { it.term } + titleFactSheets.values.flatMap { it.facts }
+
+    companion object {
+        val EMPTY = Lexicon(
+            version = 0,
+            updatedAt = 0L,
+            spoilerTerms = emptyList(),
+            titleFactSheets = emptyMap()
+        )
+    }
 }
 
 @Serializable

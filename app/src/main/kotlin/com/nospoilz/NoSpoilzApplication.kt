@@ -30,7 +30,11 @@ class NoSpoilzApplication : Application() {
                     Log.e("NoSpoilz", "Lexicon bootstrap failed", e)
                 }
                 .onSuccess { lexicon ->
-                    Log.i("NoSpoilz", "Lexicon bootstrap ${if (lexicon != null) "seeded" else "skipped"} (version ${lexicon?.version})")
+                    if (lexicon != null) {
+                        Log.i("NoSpoilz", "Lexicon ready (version ${lexicon.version})")
+                    } else {
+                        Log.w("NoSpoilz", "Lexicon unavailable")
+                    }
                 }
         }
     }

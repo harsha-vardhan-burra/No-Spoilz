@@ -12,7 +12,7 @@ object TextNormalizer {
     fun normalizeForMatching(text: String): String {
         return text
             .lowercase()
-            .replace(Regex("[^\\p{L}\\p{N}]"), "") // Remove all non-alphanumeric for fuzzy matching
+            .replace(Regex("[^\\p{L}\\p{N}\\p{M}]"), "") // Keep letters, numbers, combining marks (Devanagari matras)
     }
 
     fun tokenize(text: String): List<String> {
@@ -20,13 +20,13 @@ object TextNormalizer {
     }
 
     fun extractHashtags(text: String): List<String> {
-        return Regex("#(\\p{L}\\p{N}*)").findAll(text)
+        return Regex("#(\\p{L}[\\p{L}\\p{N}]*)").findAll(text)
             .map { it.groupValues[1].lowercase() }
             .toList()
     }
 
     fun extractMentions(text: String): List<String> {
-        return Regex("@(\\p{L}\\p{N}*)").findAll(text)
+        return Regex("@(\\p{L}[\\p{L}\\p{N}]*)").findAll(text)
             .map { it.groupValues[1].lowercase() }
             .toList()
     }
