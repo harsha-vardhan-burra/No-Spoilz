@@ -25,11 +25,13 @@ interface AiClassifier {
     suspend fun classify(request: AiRequest): AiResult
 }
 
-class DetectionEngine(
+// Class and evaluate() are open so tests can wrap/record without a mocking
+// framework; no other behavior depends on finality here.
+open class DetectionEngine(
     private val mediaAnalyzer: MediaAnalyzer,
     private val aiClassifier: AiClassifier
 ) {
-    suspend fun evaluate(post: PostSnapshot, ctx: DetectionContext): Verdict = withContext(Dispatchers.Default) {
+    open suspend fun evaluate(post: PostSnapshot, ctx: DetectionContext): Verdict = withContext(Dispatchers.Default) {
         val watchItems = ctx.watchItems.filter { it.state == WatchItemState.Protecting }
         if (watchItems.isEmpty()) {
             return@withContext safeVerdict(ReasonCode.Error)

@@ -20,13 +20,19 @@ object TextNormalizer {
     }
 
     fun extractHashtags(text: String): List<String> {
-        return Regex("#(\\p{L}[\\p{L}\\p{N}]*)").findAll(text)
+        // Hashtag regex: # followed by letter/digit/underscore, allowing digits at start
+        // Matches: #hashtag, #house_of_the_dragon, #2026spoilers, #avengers_endgame
+        // Does not match: # (alone), #123 (pure digits - rejected as invalid per platform conventions)
+        return Regex("#([\\p{L}\\p{N}_][\\p{L}\\p{N}_]*)").findAll(text)
             .map { it.groupValues[1].lowercase() }
+            .filter { it.any { it.isLetter() } } // Reject pure-digit hashtags
             .toList()
     }
 
     fun extractMentions(text: String): List<String> {
-        return Regex("@(\\p{L}[\\p{L}\\p{N}]*)").findAll(text)
+        // Mention regex: @ followed by letter/digit/underscore
+        // Matches: @user, @movie_leaks, @user_123, @test_user
+        return Regex("@([\\p{L}\\p{N}_][\\p{L}\\p{N}_]*)").findAll(text)
             .map { it.groupValues[1].lowercase() }
             .toList()
     }

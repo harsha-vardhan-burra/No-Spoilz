@@ -93,6 +93,23 @@ class TextNormalizerTest : FunSpec({
     test("normalizeForMatching: handles obfuscated text") {
         TextNormalizer.normalizeForMatching("s p o i l e r") shouldBe "spoiler"
     }
+
+    test("extractHashtags: handles hashtags with underscores") {
+        // Hashtags like #house_of_the_dragon should preserve underscores
+        TextNormalizer.extractHashtags("#house_of_the_dragon #movie_leaks") shouldBe
+            listOf("house_of_the_dragon", "movie_leaks")
+    }
+
+    test("extractHashtags: handles hashtags with leading digits") {
+        // Hashtags like #2026spoilers should be extracted (some platforms allow digits after #)
+        // Pure digit hashtags like #1999 are typically invalid
+        TextNormalizer.extractHashtags("#2026spoilers #1999") shouldBe listOf("2026spoilers")
+    }
+
+    test("extractMentions: handles mentions with underscores and digits") {
+        TextNormalizer.extractMentions("@movie_leaks @user_123 @test_user") shouldBe
+            listOf("movie_leaks", "user_123", "test_user")
+    }
 })
 
 class TrieMatcherTest : FunSpec({

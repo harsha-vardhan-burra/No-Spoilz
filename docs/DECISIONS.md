@@ -176,3 +176,29 @@ Build `:testing:fakefeed` - a debug-only app that renders a scrolling list of po
 - Exercises same AppPack segmentation logic
 - Ground-truth bounds for overlay alignment assertions
 - Must maintain fidelity to real app structure
+
+---
+
+## TODO-01: Balanced Sensitivity Scoring Overlap (deferred tuning)
+**Date**: 2026-12-05
+**Status**: Open — deliberate deferral
+
+### Finding
+Unit testing Step 5 surfaced a scoring overlap at `Balanced` sensitivity: with
+`hasTitleMatch = true`, `SpoilerScorer.decide()` maps scores in `[0.49, 0.7)` to
+`Checking` while the plain threshold is `0.5`, so a band of scores overlaps the
+`Safe`/`Checking` boundary in a way that may surprise (e.g. a 0.5 post flips
+between `Safe` and `Checking` depending solely on whether a title matched).
+Current weights (TITLE=1.0, ALIAS=0.7, HASHTAG=0.6, ENTITY=0.5, term boost ×0.5,
+cap 1.0) and the `Checking`-window bounds were left **untouched**.
+
+### Decision
+Keep the current weights until we have real sample posts to evaluate against.
+Tune thresholds/weights deliberately in a dedicated pass, guided by precision/
+recall on captured samples rather than intuition.
+
+### Follow-up
+- Collect representative sample posts (with ground-truth labels) during live
+  capture work (Phase 3+).
+- Revisit `decide()` boundaries + weights in one scoring-tuning change with
+  before/after test fixtures.

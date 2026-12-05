@@ -48,6 +48,9 @@ android {
     packagingOptions {
         resources.excludes += "META-INF/*.kotlin_module"
     }
+    testOptions {
+        unitTests.all { it.useJUnitPlatform() } // Kotest runner
+    }
 }
 
 dependencies {
